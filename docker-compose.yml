@@ -1,6 +1,7 @@
 version: '3.8'
 
 services:
+  # Vanna服务（SQLite版本）
   vanna:
     build:
       context: .
@@ -8,12 +9,35 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
-      - ANTHROPIC_MODEL=${ANTHROPIC_MODEL:-claude-sonnet-4-20250514}
-      - DATABASE_PATH=/app/data/Chinook.sqlite
+      - ANTHROPIC_AUTH_TOKEN=${ANTHROPIC_AUTH_TOKEN}
+      - ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL:-https://api.minimaxi.com/anthropic}
+      - ANTHROPIC_MODEL=${ANTHROPIC_MODEL:-MiniMax-M2.5}
     volumes:
       - vanna_data:/app/vanna_data
     restart: unless-stopped
+
+  # Vanna服务（MySQL版本）
+  # 启动方式: docker run -p 8001:8000 -e MYSQL_HOST=... vanna-local python app_mysql.py
+  vanna-mysql:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8000"
+    environment:
+      - ANTHROPIC_AUTH_TOKEN=${ANTHROPIC_AUTH_TOKEN}
+      - ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL:-https://api.minimaxi.com/anthropic}
+      - ANTHROPIC_MODEL=${ANTHROPIC_MODEL:-MiniMax-M2.5}
+      # MySQL配置
+      - MYSQL_HOST=${MYSQL_HOST:-host.docker.internal}
+      - MYSQL_PORT=${MYSQL_PORT:-3306}
+      - MYSQL_USER=${MYSQL_USER:-root}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-test}
+    volumes:
+      - vanna_data:/app/vanna_data
+    restart: unless-stopped
+    command: ["python", "app_mysql.py"]
 
 volumes:
   vanna_data:
